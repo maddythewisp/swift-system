@@ -30,6 +30,21 @@ final class IORequestTests: XCTestCase {
         // we're not trying to be bug-compatible with it, so 0 *should* work.
         XCTAssertEqual(sourceBytes, .init(repeating: 0, count: 64))
     }
+
+    func testMultishotPollAdd() {
+        let request = IORing.Request.pollAdd(
+            FileDescriptor(rawValue: 7),
+            pollEvents: [.pollIn, .pollOut],
+            isMultiShot: true,
+            context: 42
+        ).makeRawRequest(pathBuffers: PendingPathBuffers(reservedCapacity: 0))
+
+        XCTAssertEqual(request.operation, .pollAdd)
+        XCTAssertEqual(request.fileDescriptor.rawValue, 7)
+        XCTAssertEqual(request.rawValue.poll32_events, 0x0005)
+        XCTAssertEqual(request.rawValue.len, 1)
+        XCTAssertEqual(request.rawValue.user_data, 42)
+    }
 }
 #endif // os(Linux)
 #endif // compiler(>=6.2) && $Lifetimes
